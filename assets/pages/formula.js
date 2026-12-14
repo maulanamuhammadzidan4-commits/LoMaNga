@@ -443,6 +443,144 @@ function renderCalculationOutput(container, formula, response) {
 }
 
 /**
+ * Creates a compact inline control that uses formula variable metadata.
+ * It intentionally remains separate from KaTeX rendering; the equation structure
+ * is composed by HTML, while KaTeX renders only static symbols and operators.
+ * @param {object} variable
+ * @param {number} index
+ */
+function createInlineVariableField(variable, index) {
+    const inputId = `inline-formula-input-${variable.key}-${index}`;
+    const step = variable.type === "integer" ? "1" : "any";
+    const input = createElement("input", {
+        attrs: {
+            id: inputId,
+            name: variable.key,
+            type: "number",
+            step,
+            required: variable.required ? true : null,
+            "aria-label": `${variable.name}${variable.unit ? ` (${variable.unit})` : ""}`,
+            placeholder: variable.example !== undefined ? String(variable.example) : "0"
+        }
+    });
+    const unit = variable.unit ? createElement("span", { className: "inline-unit", text: variable.unit }) : null;
+    const error = createElement("small", { className: "inline-field-error", attrs: { id: `${inputId}-error` } });
+    input.setAttribute("aria-describedby", error.id);
+
+    const slot = createElement("label", {
+        className: "inline-variable-slot",
+        attrs: { for: inputId },
+        children: [
+            createElement("span", { className: "inline-variable-symbol", text: variable.symbol }),
+            createElement("span", { className: "inline-variable-control", children: [input, unit].filter(Boolean) }),
+            error
+        ]
+    });
+
+    return {
+        key: variable.key,
+        example: variable.example,
+        element: slot,
+        input,
+        error,
+        getValue() {
+            return input.value;
+        },
+        setValue(val) {
+            input.value = val === undefined || val === null ? "" : String(val);
+        },
+        reset() {
+            input.value = "";
+        },
+        setError(message) {
+            error.textContent = message || "";
+            slot.classList.toggle("has-error", Boolean(message));
+            if (message) input.setAttribute("aria-invalid", "true");
+            else input.removeAttribute("aria-invalid");
+        }
+    };
+}
+
+function createInlineSlot(adapter) {
+    return adapter.element;
+}
+
+/**
+ * Builds a structured equation board. Static KaTeX fragments preserve fractions,
+ * powers and indices, while variable metadata supplies the editable HTML slots.
+ * @param {object} formula
+ * @param {Array<{key:string,adapter:object}>} fieldAdapters
+ * @returns {HTMLElement}
+ */
+function renderInlineFormulaLayout(formula, fieldAdapters) {
+    const adapterMap = new Map(fieldAdapters.map((item) => [item.key, item.adapter]));
+    const board = createElement("div", { className: "inline-formula-board" });
+
+    if (formula.id === "compound-interest-integer") {
+        board.append(
+            renderMathExpression("M_n =", { display: false }),
+            createInlineSlot(adapterMap.get("M")),
+            renderMathExpression("(1+", { display: false }),
+            createInlineSlot(adapterMap.get("i")),
+            renderMathExpression(")^", { display: false }),
+            createInlineSlot(adapterMap.get("n"))
+        );
+    } else if (formula.id === "compound-interest-fractional") {
+        board.append(
+            renderMathExpression("M_n =", { display: false }),
+            createInlineSlot(adapterMap.get("M")),
+            renderMathExpression("(1+", { display: false }),
+            createInlineSlot(adapterMap.get("i")),
+            renderMathExpression(")^", { display: false }),
+            createInlineSlot(adapterMap.get("n")),
+            renderMathExpression("(1+", { display: false }),
+            createInlineSlot(adapterMap.get("p")),
+            renderMathExpression("\\cdot i)", { display: false })
+        );
+    } else if (formula.id === "compound-interest-total-interest") {
+        board.append(
+            renderMathExpression("\\text{Bunga} =", { display: false }),
+            createInlineSlot(adapterMap.get("M_n")),
+            renderMathExpression("-", { display: false }),
+            createInlineSlot(adapterMap.get("M"))
+        );
+    } else if (formula.id === "annuity-value") {
+        const fraction = createElement("div", {
+            className: "inline-fraction",
+            children: [
+                createElement("div", {
+                    className: "inline-fraction-numerator",
+                    children: [
+                        createInlineSlot(adapterMap.get("M")),
+                        renderMathExpression("\\cdot", { display: false }),
+                        createInlineSlot(adapterMap.get("i")),
+                        renderMathExpression("\\cdot(1+", { display: false }),
+                        renderMathExpression("i)^", { display: false }),
+                        createInlineSlot(adapterMap.get("n"))
+                    ]
+                }),
+                createElement("div", {
+                    className: "inline-fraction-denominator",
+                    children: [
+                        renderMathExpression("(1+i)^n-1", { display: false })
+                    ]
+                })
+            ]
+        });
+        board.append(renderMathExpression("A =", { display: false }), fraction);
+    } else {
+        board.append(renderMathExpression(formula.latex, { display: true }));
+        const slotRow = createElement("div", { className: "inline-variable-row" });
+        for (const adapter of fieldAdapters) {
+            slotRow.appendChild(createInlineSlot(adapter.adapter));
+        }
+        board.appendChild(slotRow);
+    }
+
+    return board;
+}
+
+/**
  * Renders the Formula Explorer page into `container`.
  * @param {HTMLElement} container
  * @param {{ params: { formulaId?: string } }} route
@@ -510,46 +648,84 @@ export function renderFormulaPage(container, route) {
 
     // Active Formula Workspace
     const inputVariables = getFormulaInputVariables(selectedFormula);
-    const fieldAdapters = inputVariables.map((variable, index) => ({
-        key: variable.key,
-        example: variable.example,
-        adapter: createVariableField(variable, index)
-    }));
+    const inlineItems = [];
+    const fallbackAdapters = [];
+    inputVariables.forEach((variable, index) => {
+        if (variable.type === "matrix" || variable.type === "boolean" || variable.type === "select") {
+            fallbackAdapters.push({
+                key: variable.key,
+                example: variable.example,
+                adapter: createVariableField(variable, index)
+            });
+        } else {
+            inlineItems.push({
+                key: variable.key,
+                example: variable.example,
+                adapter: createInlineVariableField(variable, index)
+            });
+        }
+    });
+    const allAdapters = [...inlineItems, ...fallbackAdapters];
 
     const outputContainer = createElement("div", {
         attrs: { id: "formula-output", "aria-live": "polite" }
     });
 
+    function collectAndCalculate() {
+        const values = {};
+        for (const item of allAdapters) {
+            values[item.key] = item.adapter.getValue();
+        }
+        const response = executeFormula(selectedFormula.id, values);
+        for (const item of inlineItems) item.adapter.setError("");
+        if (!response.ok && response.error?.field) {
+            const invalidItem = inlineItems.find((item) => item.key === response.error.field);
+            if (invalidItem) invalidItem.adapter.setError(response.error.message);
+        }
+        renderCalculationOutput(outputContainer, selectedFormula, response);
+    }
+
+    for (const item of inlineItems) {
+        item.adapter.input.addEventListener("input", collectAndCalculate);
+        item.adapter.input.addEventListener("change", collectAndCalculate);
+    }
+
+    const inlineLayout = renderInlineFormulaLayout(selectedFormula, inlineItems);
     const form = createElement("form", {
         attrs: { novalidate: true },
         children: [
-            ...fieldAdapters.map((item) => item.adapter.element),
+            createElement("div", {
+                className: "formula-equation-editor",
+                children: [inlineLayout]
+            }),
+            ...fallbackAdapters.map((item) => item.adapter.element),
             createElement("p", {
+                className: "formula-actions",
                 children: [
                     createElement("button", { attrs: { type: "submit" }, text: "Hitung" }),
-                    " ",
                     createElement("button", {
                         attrs: { type: "button" },
                         text: "Isi Contoh",
                         events: {
                             click: () => {
-                                for (const item of fieldAdapters) {
+                                for (const item of allAdapters) {
                                     if (item.example !== undefined) {
                                         item.adapter.setValue(item.example);
                                     }
                                 }
+                                collectAndCalculate();
                             }
                         }
                     }),
-                    " ",
                     createElement("button", {
                         attrs: { type: "button" },
                         text: "Reset",
                         events: {
                             click: () => {
-                                for (const item of fieldAdapters) {
+                                for (const item of allAdapters) {
                                     item.adapter.reset();
                                 }
+                                for (const item of inlineItems) item.adapter.setError("");
                                 clearElement(outputContainer);
                             }
                         }
@@ -560,12 +736,7 @@ export function renderFormulaPage(container, route) {
         events: {
             submit: (event) => {
                 event.preventDefault();
-                const values = {};
-                for (const item of fieldAdapters) {
-                    values[item.key] = item.adapter.getValue();
-                }
-                const response = executeFormula(selectedFormula.id, values);
-                renderCalculationOutput(outputContainer, selectedFormula, response);
+                collectAndCalculate();
             }
         }
     });
@@ -576,8 +747,7 @@ export function renderFormulaPage(container, route) {
             createElement("h3", { text: selectedFormula.title }),
             createElement("p", { text: `Topik: ${selectedFormula.topic}` }),
             createElement("p", { text: selectedFormula.description }),
-            renderMathExpression(selectedFormula.latex, { display: true, label: "Persamaan" }),
-            createElement("h4", { text: "Masukkan Nilai Variabel" }),
+            createElement("h4", { text: "Masukkan Nilai Langsung pada Rumus" }),
             form,
             outputContainer
         ]

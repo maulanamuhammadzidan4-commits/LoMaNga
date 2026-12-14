@@ -11,16 +11,27 @@
 </head>
 <body>
     <header id="app-header">
-        <a class="brand" href="#/home" aria-label="LoMaNga — Beranda">
-            <img src="./assets/images/logo.png" alt="Logo LoMaNga" width="64" height="64">
-            <span class="brand-copy">
-                <strong>LoMaNga</strong>
-                <small>Matematika Kelas XI</small>
-            </span>
-        </a>
+        <div class="header-panel">
+            <div class="header-topbar">
+                <a class="header-icon header-icon-left" href="#/material" aria-label="Buka materi pembelajaran">
+                    <span aria-hidden="true">∑</span>
+                </a>
+                <a class="brand" href="#/home" aria-label="LoMaNga — Beranda">
+                    <img src="./assets/images/logo.png" alt="Logo LoMaNga" width="64" height="64">
+                </a>
+                <a class="header-icon header-icon-right" href="#/formula" aria-label="Buka Formula Explorer">
+                    <span aria-hidden="true">ƒ</span>
+                </a>
+            </div>
+            <form id="global-search" class="global-search" role="search">
+                <label class="sr-only" for="global-search-input">Cari materi atau rumus</label>
+                <input id="global-search-input" type="search" placeholder="Cari materi atau rumus..." autocomplete="off">
+                <button type="submit" aria-label="Cari">Cari</button>
+                <div id="global-search-results" class="search-results" aria-live="polite"></div>
+            </form>
+            <nav id="app-nav" aria-label="Navigasi Utama"></nav>
+        </div>
     </header>
-
-    <nav id="app-nav" aria-label="Navigasi Utama"></nav>
 
     <main id="app-main" tabindex="-1"></main>
 

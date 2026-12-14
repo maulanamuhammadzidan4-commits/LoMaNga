@@ -22,32 +22,44 @@ export function renderHomePage(container) {
     const introSection = createElement("section", {
         className: "home-hero",
         children: [
-            createElement("p", { className: "eyebrow", text: "MATEMATIKA DIGITAL KELAS XI" }),
-            createElement("h2", { text: "Selamat Datang di LoMaNga" }),
-            createElement("p", {
-                text: "LoMaNga (Logika Matematika, Matriks, dan Bunga) adalah media pembelajaran Matematika Kelas XI yang menyajikan materi terstruktur, eksplorasi rumus interaktif beserta langkah perhitungan, dan ringkasan belajar."
-            }),
-            createElement("h3", { text: "Menu Pembelajaran Utama" }),
-            createElement("ul", {
+            createElement("div", {
+                className: "hero-copy",
                 children: [
-                    createElement("li", {
-                        children: [
-                            createElement("a", { text: "Materi Pembelajaran", attrs: { href: buildHash("material") } }),
-                            " — Pelajari definisi, sifat, notasi matematika, dan tabel kebenaran atau pelunasan."
-                        ]
+                    createElement("p", { className: "eyebrow", text: "MATEMATIKA DIGITAL KELAS XI" }),
+                    createElement("h2", { children: ["Mathematics, made ", createElement("span", { className: "hero-highlight", text: "interactive." })] }),
+                    createElement("p", { className: "hero-subtitle", text: "Understand the logic behind every formula." }),
+                    createElement("p", {
+                        className: "hero-description",
+                        text: "Pelajari konsep matematika, eksplorasi rumus, dan pahami setiap langkah perhitungan secara interaktif."
                     }),
-                    createElement("li", {
-                        children: [
-                            createElement("a", { text: "Formula Explorer", attrs: { href: buildHash("formula") } }),
-                            " — Uji coba rumus secara interaktif dengan memasukkan nilai variabel dan melihat langkah penyelesaiannya."
-                        ]
-                    }),
-                    createElement("li", {
-                        children: [
-                            createElement("a", { text: "Ringkasan Belajar", attrs: { href: buildHash("summary") } }),
-                            " — Tinjau poin-poin inti dan rumus penting setiap bab untuk persiapan belajar."
-                        ]
+                    createElement("a", {
+                        className: "hero-cta",
+                        text: "Mulai Eksplorasi",
+                        attrs: { href: buildHash("material") }
                     })
+                ]
+            }),
+            createElement("div", {
+                className: "hero-visual",
+                attrs: { "aria-label": "Visualisasi matematika interaktif" },
+                children: [
+                    createElement("div", { className: "matrix-orbit", children: [
+                        createElement("div", { className: "matrix-grid", children: [
+                            createElement("span", { text: "1" }),
+                            createElement("span", { text: "0" }),
+                            createElement("span", { text: "i" }),
+                            createElement("span", { text: "A" }),
+                            createElement("span", { text: "n" }),
+                            createElement("span", { text: "M" }),
+                            createElement("span", { text: "∑" }),
+                            createElement("span", { text: "1" }),
+                            createElement("span", { text: "→" })
+                        ]})
+                    ]}),
+                    createElement("span", { className: "floating-label label-one", text: "Logika Matematika" }),
+                    createElement("span", { className: "floating-label label-two", text: "Matriks" }),
+                    createElement("span", { className: "floating-label label-three", text: "Bunga Majemuk" }),
+                    createElement("span", { className: "floating-label label-four", text: "Anuitas" })
                 ]
             })
         ]
