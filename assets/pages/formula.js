@@ -128,6 +128,7 @@ function createMatrixField(variable) {
             })
         );
     } else {
+        console.info(`Formula "${formula.id}" menggunakan visual fallback karena metadata formula.visual belum tersedia.`);
         wrapperChildren.push(createElement("p", { text: `Ordo tetap: ${fixedRows} × ${fixedCols}` }));
     }
 
@@ -143,6 +144,9 @@ function createMatrixField(variable) {
     });
 
     return {
+        key: variable.key,
+        kind: "matrix",
+        requiredControl: Boolean(variable.required),
         element: wrapper,
         getValue() {
             syncStateFromDOM();
@@ -168,6 +172,11 @@ function createMatrixField(variable) {
             if (colsInput) colsInput.value = String(currentCols);
             matrixState = Array.from({ length: currentRows }, () => Array(currentCols).fill(""));
             rebuildGrid();
+        },
+        setError(message) {
+            wrapper.setAttribute("aria-invalid", message ? "true" : "false");
+            const existing = wrapper.querySelector(".inline-field-error");
+            if (existing) existing.textContent = message || "";
         }
     };
 }
@@ -232,7 +241,11 @@ function createVariableField(variable, index) {
     });
 
     return {
+        key: variable.key,
+        kind: variable.type,
+        requiredControl: Boolean(variable.required),
         element: container,
+        control,
         getValue() {
             const val = control.value;
             if (variable.type === "boolean") {
@@ -257,6 +270,16 @@ function createVariableField(variable, index) {
             } else {
                 control.value = "";
             }
+        },
+        setError(message) {
+            if (message) control.setAttribute("aria-invalid", "true");
+            else control.removeAttribute("aria-invalid");
+            let feedback = container.querySelector(".inline-field-error");
+            if (!feedback) {
+                feedback = createElement("small", { className: "inline-field-error" });
+                container.appendChild(feedback);
+            }
+            feedback.textContent = message || "";
         }
     };
 }
@@ -480,6 +503,8 @@ function createInlineVariableField(variable, index) {
     return {
         key: variable.key,
         example: variable.example,
+        kind: "scalar",
+        requiredControl: Boolean(variable.required),
         element: slot,
         input,
         error,
@@ -539,7 +564,10 @@ function renderInlineFormulaLayout(formula, fieldAdapters) {
                     break;
                 case "variable": {
                     const variable = variableMap.get(node.key);
-                    if (!variable) break;
+                    if (!variable) {
+                        console.warn(`Formula "${formula.id}" visual metadata merujuk variable key tidak ditemukan: ${node.key}`);
+                        break;
+                    }
                     if (variable.derived) {
                         const derived = createElement("span", {
                             className: "formula-derived-value",
@@ -553,7 +581,27 @@ function renderInlineFormulaLayout(formula, fieldAdapters) {
                         const adapter = adapterMap.get(node.key);
                         if (adapter && !renderedInputKeys.has(node.key)) {
                             renderedInputKeys.add(node.key);
-                            container.appendChild(createInlineSlot(adapter));
+                            if (adapter.kind === "matrix") {
+                                const special = createElement("span", {
+                                    className: "complex-variable-representation",
+                                    children: [
+                                        createElement("strong", { text: variable.symbol || node.key }),
+                                        createElement("small", { text: "Editor matriks di bawah rumus" })
+                                    ]
+                                });
+                                container.appendChild(special);
+                            } else if (adapter.kind === "boolean" || adapter.kind === "select") {
+                                const special = createElement("span", {
+                                    className: "special-variable-slot",
+                                    children: [
+                                        createElement("span", { className: "inline-variable-symbol", text: variable.symbol || node.key }),
+                                        adapter.control
+                                    ]
+                                });
+                                container.appendChild(special);
+                            } else {
+                                container.appendChild(createInlineSlot(adapter));
+                            }
                         } else if (adapter) {
                             const repeated = createElement("span", {
                                 className: "bound-variable-value",
@@ -646,7 +694,14 @@ function renderInlineFormulaLayout(formula, fieldAdapters) {
         }
     }
 
-    return { board, updateBindings, updateDerivedValues };
+    function resetDerivedValues() {
+        for (const [key, nodes] of derivedBindings) {
+            const variable = variableMap.get(key);
+            for (const node of nodes) node.textContent = variable?.symbol || key;
+        }
+    }
+
+    return { board, updateBindings, updateDerivedValues, resetDerivedValues };
 }
 
 /**
@@ -746,25 +801,45 @@ export function renderFormulaPage(container, route) {
             values[item.key] = item.adapter.getValue();
         }
         inlineLayout.updateBindings();
-        const hasIncompleteInput = allAdapters.some((item) =>
-            item.adapter.input &&
-            ["", "-", ".", "-.", "+", "+"].includes(String(item.adapter.input.value).trim())
-        );
-        if (hasIncompleteInput) {
+        const incompleteItems = allAdapters.filter((item) => {
+            if (!item.adapter.requiredControl) return false;
+            const value = item.adapter.getValue();
+            if (Array.isArray(value)) return value.some((row) => row.some((cell) => String(cell).trim() === ""));
+            return String(value ?? "").trim() === "";
+        });
+        const partialNumber = allAdapters.some((item) => {
+            if (!item.adapter.control || item.adapter.control.tagName !== "INPUT") return false;
+            const raw = String(item.adapter.control.value).trim();
+            return raw !== "" && (/^[+-]?$/.test(raw) || /^[+-]?\.$/.test(raw));
+        });
+        if (incompleteItems.length > 0 || partialNumber) {
+            inlineLayout.resetDerivedValues();
             clearElement(outputContainer);
             return;
         }
         const response = executeFormula(selectedFormula.id, values);
-        for (const item of inlineItems) item.adapter.setError("");
-        if (!response.ok && response.error?.field) {
-            const invalidItem = inlineItems.find((item) => item.key === response.error.field);
-            if (invalidItem) invalidItem.adapter.setError(response.error.message);
+        for (const item of allAdapters) {
+            if (typeof item.adapter.setError === "function") item.adapter.setError("");
         }
-        if (response.ok) inlineLayout.updateDerivedValues(response.result);
+        if (!response.ok && response.error?.field) {
+            inlineLayout.resetDerivedValues();
+            const invalidItem = allAdapters.find((item) => item.key === response.error.field);
+            if (invalidItem && typeof invalidItem.adapter.setError === "function") {
+                invalidItem.adapter.setError(response.error.message);
+            }
+        }
+        if (response.ok) {
+            inlineLayout.updateDerivedValues(response.result);
+        } else {
+            inlineLayout.resetDerivedValues();
+        }
         renderCalculationOutput(outputContainer, selectedFormula, response);
     }
 
-    const inlineLayout = renderInlineFormulaLayout(selectedFormula, inlineItems);
+    const inlineLayout = renderInlineFormulaLayout(
+        selectedFormula,
+        allAdapters.map((item) => item)
+    );
     let calculationTimer = null;
     inlineLayout.updateBindings();
     for (const item of inlineItems) {
@@ -778,6 +853,20 @@ export function renderFormulaPage(container, route) {
             collectAndCalculate();
         });
     }
+    for (const item of fallbackAdapters) {
+        const control = item.adapter.control;
+        if (control) {
+            control.addEventListener("change", collectAndCalculate);
+        } else if (item.adapter.element) {
+            item.adapter.element.querySelectorAll("input").forEach((input) => {
+                input.addEventListener("input", () => {
+                    if (calculationTimer) globalThis.clearTimeout(calculationTimer);
+                    calculationTimer = globalThis.setTimeout(collectAndCalculate, 180);
+                });
+                input.addEventListener("change", collectAndCalculate);
+            });
+        }
+    }
 
     const form = createElement("form", {
         attrs: { novalidate: true },
@@ -786,7 +875,11 @@ export function renderFormulaPage(container, route) {
                 className: "formula-equation-editor",
                 children: [inlineLayout.board]
             }),
-            ...fallbackAdapters.map((item) => item.adapter.element),
+            ...(selectedFormula.visual
+                ? fallbackAdapters
+                    .filter((item) => item.adapter.kind === "matrix")
+                    .map((item) => item.adapter.element)
+                : fallbackAdapters.map((item) => item.adapter.element)),
             createElement("p", {
                 className: "formula-actions",
                 children: [
@@ -813,7 +906,11 @@ export function renderFormulaPage(container, route) {
                                 for (const item of allAdapters) {
                                     item.adapter.reset();
                                 }
-                                for (const item of inlineItems) item.adapter.setError("");
+                                for (const item of allAdapters) {
+                                    if (typeof item.adapter.setError === "function") item.adapter.setError("");
+                                }
+                                inlineLayout.resetDerivedValues();
+                                inlineLayout.updateBindings();
                                 clearElement(outputContainer);
                             }
                         }

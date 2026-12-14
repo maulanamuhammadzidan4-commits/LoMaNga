@@ -697,7 +697,8 @@ function createBinaryLogicFormula({
     operatorName,
     evaluateFn,
     columnHeaders,
-    buildStepList
+    buildStepList,
+    visualOperator = null
 }) {
     const truthTable = logicOperators.generateTruthTable(["p", "q"], columnHeaders);
 
@@ -709,6 +710,13 @@ function createBinaryLogicFormula({
         description,
         latex,
         category: "logic",
+        visual: visualOperator ? [
+            { type: "variable", key: "hasil", derived: true },
+            { type: "text", latex: "=" },
+            { type: "variable", key: "p" },
+            { type: "text", latex: visualOperator },
+            { type: "variable", key: "q" }
+        ] : undefined,
         truthTable,
         output: {
             symbol: "hasil",
@@ -927,6 +935,12 @@ export const formulas = {
         title: "Negasi Suatu Pernyataan",
         description: "Membalikkan nilai kebenaran suatu pernyataan tunggal p.",
         latex: "\\sim p",
+        visual: [
+            { type: "variable", key: "negation", derived: true },
+            { type: "text", latex: "=" },
+            { type: "text", latex: "\\sim" },
+            { type: "variable", key: "p" }
+        ],
         category: "logic",
         truthTable: logicOperators.generateTruthTable(["p"], {
             "~p": ({ p }) => logicOperators.not.evaluate(p)
@@ -1013,6 +1027,7 @@ export const formulas = {
         description: "Menggabungkan dua pernyataan dengan kata penghubung 'dan'. Bernilai benar hanya jika keduanya benar.",
         latex: "p \\land q",
         operatorName: "Konjungsi (p ∧ q)",
+        visualOperator: "\\land",
         evaluateFn: (p, q) => {
             const value = logicOperators.and.evaluate(p, q);
             return { value, label: truthLabel(value) };
@@ -1030,6 +1045,7 @@ export const formulas = {
         description: "Menggabungkan dua pernyataan dengan kata penghubung 'atau'. Cukup salah satu bernilai benar agar hasilnya benar.",
         latex: "p \\lor q",
         operatorName: "Disjungsi (p ∨ q)",
+        visualOperator: "\\lor",
         evaluateFn: (p, q) => {
             const value = logicOperators.or.evaluate(p, q);
             return { value, label: truthLabel(value) };
@@ -1047,6 +1063,7 @@ export const formulas = {
         description: "Menyatakan hubungan sebab-akibat ('Jika p maka q'). Bernilai salah hanya jika p benar dan q salah.",
         latex: "p \\Rightarrow q",
         operatorName: "Implikasi (p ⇒ q)",
+        visualOperator: "\\Rightarrow",
         evaluateFn: (p, q) => {
             const value = logicOperators.implies.evaluate(p, q);
             return { value, label: truthLabel(value) };
@@ -1064,6 +1081,7 @@ export const formulas = {
         description: "Menyatakan kesetaraan dua arah ('p jika dan hanya jika q'). Bernilai benar jika p dan q memiliki nilai kebenaran yang sama.",
         latex: "p \\Leftrightarrow q",
         operatorName: "Biimplikasi (p ⇔ q)",
+        visualOperator: "\\Leftrightarrow",
         evaluateFn: (p, q) => {
             const value = logicOperators.iff.evaluate(p, q);
             return { value, label: truthLabel(value) };
@@ -2590,6 +2608,23 @@ export const formulas = {
         title: "Menentukan Lama Periode (n)",
         description: "Menentukan banyaknya periode pembungaan n menggunakan sifat logaritma jika M, M_n, dan i diketahui.",
         latex: "n = \\frac{\\log\\left(\\frac{M_n}{M}\\right)}{\\log(1 + i)}",
+        visual: [
+            { type: "variable", key: "n", derived: true },
+            { type: "text", latex: "=" },
+            { type: "fraction",
+                numerator: [
+                    { type: "text", latex: "\\log" },
+                    { type: "fraction", numerator: [{ type: "variable", key: "M_n" }], denominator: [{ type: "variable", key: "M" }] }
+                ],
+                denominator: [
+                    { type: "text", latex: "\\log" },
+                    { type: "group", open: "(", close: ")", children: [
+                        { type: "text", latex: "1+" },
+                        { type: "variable", key: "i" }
+                    ]}
+                ]
+            }
+        ],
         category: "financial",
         output: {
             symbol: "n",
@@ -2656,6 +2691,22 @@ export const formulas = {
         title: "Menentukan Nilai Tunai (Periode Bilangan Bulat)",
         description: "Menentukan nilai tunai / modal mula-mula (N_t) dari nilai akhir (N_a) setelah n periode bulat.",
         latex: "N_t = \\frac{N_a}{(1 + i)^n}",
+        visual: [
+            { type: "variable", key: "N_t", derived: true },
+            { type: "text", latex: "=" },
+            { type: "fraction",
+                numerator: [{ type: "variable", key: "N_a" }],
+                denominator: [
+                    { type: "power",
+                        base: [{ type: "group", open: "(", close: ")", children: [
+                            { type: "text", latex: "1+" },
+                            { type: "variable", key: "i" }
+                        ]}],
+                        exponent: [{ type: "variable", key: "n" }]
+                    }
+                ]
+            }
+        ],
         category: "financial",
         output: {
             symbol: "N_t",
@@ -2717,6 +2768,28 @@ export const formulas = {
         title: "Menentukan Nilai Tunai (Periode Pembungaan Pecahan)",
         description: "Menentukan nilai tunai (N_t) dari nilai akhir (N_a) untuk n periode bulat dan p bagian pecahan periode (0 < p < 1).",
         latex: "N_t = \\frac{N_a}{(1 + i)^n (1 + p \\cdot i)}",
+        visual: [
+            { type: "variable", key: "N_t", derived: true },
+            { type: "text", latex: "=" },
+            { type: "fraction",
+                numerator: [{ type: "variable", key: "N_a" }],
+                denominator: [
+                    { type: "power",
+                        base: [{ type: "group", open: "(", close: ")", children: [
+                            { type: "text", latex: "1+" },
+                            { type: "variable", key: "i" }
+                        ]}],
+                        exponent: [{ type: "variable", key: "n" }]
+                    },
+                    { type: "group", open: "(", close: ")", children: [
+                        { type: "text", latex: "1+" },
+                        { type: "variable", key: "p" },
+                        { type: "text", latex: "\\cdot" },
+                        { type: "variable", key: "i" }
+                    ]}
+                ]
+            }
+        ],
         category: "financial",
         output: {
             symbol: "N_t",
@@ -2879,6 +2952,25 @@ export const formulas = {
         title: "Bunga Pertama (b_1) dan Angsuran Pertama (a_1)",
         description: "Menghitung bunga pada periode pertama (b_1 = M · i) dan angsuran pokok pertama (a_1 = A - b_1).",
         latex: "b_1 = M \\cdot i, \\quad a_1 = A - b_1",
+        visual: [
+            { type: "variable", key: "b_1", derived: true },
+            { type: "text", latex: "=" },
+            { type: "variable", key: "M" },
+            { type: "text", latex: "\\cdot" },
+            { type: "variable", key: "i" },
+            { type: "sequence", children: [
+                { type: "text", latex: ",\\quad" },
+                { type: "variable", key: "a_1", derived: true },
+                { type: "text", latex: "=" },
+                { type: "variable", key: "A" },
+                { type: "text", latex: "-" },
+                { type: "variable", key: "b_1", derived: true }
+            ]},
+            { type: "sequence", children: [
+                { type: "text", latex: ",\\quad n=" },
+                { type: "variable", key: "n" }
+            ]}
+        ],
         category: "annuity",
         output: {
             symbol: "(b_1, a_1)",
@@ -2970,6 +3062,31 @@ export const formulas = {
         title: "Angsuran Pokok (a_n) dan Bunga (b_n) Periode ke-n",
         description: "Menghitung angsuran pokok ke-n dari angsuran referensi a_k (default k = 1 untuk a_1) serta bunga ke-n jika anuitas A diketahui.",
         latex: "a_n = a_k \\cdot (1 + i)^{n - k}, \\quad b_n = A - a_n",
+        visual: [
+            { type: "variable", key: "a_n", derived: true },
+            { type: "text", latex: "=" },
+            { type: "variable", key: "a_k" },
+            { type: "text", latex: "\\cdot" },
+            { type: "power",
+                base: [{ type: "group", open: "(", close: ")", children: [
+                    { type: "text", latex: "1+" },
+                    { type: "variable", key: "i" }
+                ]}],
+                exponent: [
+                    { type: "variable", key: "n" },
+                    { type: "text", latex: "-" },
+                    { type: "variable", key: "k" }
+                ]
+            },
+            { type: "sequence", children: [
+                { type: "text", latex: ",\\quad" },
+                { type: "variable", key: "b_n", derived: true },
+                { type: "text", latex: "=" },
+                { type: "variable", key: "A" },
+                { type: "text", latex: "-" },
+                { type: "variable", key: "a_n", derived: true }
+            ]}
+        ],
         category: "annuity",
         output: {
             symbol: "(a_n, b_n)",
@@ -3054,6 +3171,14 @@ export const formulas = {
         title: "Sisa Pinjaman dari Bunga Periode Berikutnya (S_m = b_{m+1} / i)",
         description: "Menghitung sisa pinjaman setelah pembayaran anuitas ke-m menggunakan besar bunga pada periode berikutnya (b_{m+1}).",
         latex: "S_m = \\frac{b_{m+1}}{i}",
+        visual: [
+            { type: "variable", key: "S_m", derived: true },
+            { type: "text", latex: "=" },
+            { type: "fraction",
+                numerator: [{ type: "variable", key: "b_next" }],
+                denominator: [{ type: "variable", key: "i" }]
+            }
+        ],
         category: "annuity",
         output: {
             symbol: "S_m",
