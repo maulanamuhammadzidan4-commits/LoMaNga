@@ -5,7 +5,7 @@
 
 import { createRouter, buildHash } from "./router.js";
 import { renderNavigation } from "./navigation.js";
-import { clearElement, createElement, typesetMath } from "./utils.js";
+import { clearElement, createElement, registerMathRenderer, typesetMath } from "./utils.js";
 import { renderHomePage } from "../pages/home.js";
 import { renderMaterialPage } from "../pages/material.js";
 import { renderFormulaPage } from "../pages/formula.js";
@@ -50,6 +50,20 @@ function renderNotFoundPage(container, route) {
  * @param {{ doc?: Document, win?: Window }} [env]
  */
 export function initApp({ doc = document, win = window } = {}) {
+    if (typeof win.katex?.render === "function") {
+        registerMathRenderer((element, latex, display) => {
+            win.katex.render(latex, element, {
+                displayMode: display,
+                throwOnError: false,
+                trust: false,
+                strict: "warn",
+                output: "htmlAndMathml",
+                maxExpand: 1000,
+                maxSize: 50
+            });
+        });
+    }
+
     const navContainer = doc.getElementById("app-nav");
     const mainContainer = doc.getElementById("app-main");
 

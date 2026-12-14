@@ -162,6 +162,23 @@ caption {
     overflow-x: auto;
 }
 
+.katex {
+    color: inherit;
+    font-size: 1.05em;
+}
+
+.katex-display {
+    max-width: 100%;
+    margin: 0.65em 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
+
+.katex-error {
+    color: var(--color-danger);
+    white-space: normal;
+}
+
 .math-inline {
     display: inline-block;
     padding: 2px 4px;

@@ -73,7 +73,7 @@ export function clearElement(container) {
 }
 
 /**
- * Registers a future mathematical typesetting adapter (e.g. KaTeX or MathJax).
+ * Registers the authoritative mathematical typesetting adapter.
  * @param {(element: HTMLElement, latex: string, display: boolean) => void} rendererFn
  */
 export function registerMathRenderer(rendererFn) {
@@ -83,7 +83,7 @@ export function registerMathRenderer(rendererFn) {
 /**
  * Renders a LaTeX mathematical expression into a semantic DOM node.
  * Preserves the original LaTeX notation in `data-latex` and `textContent`
- * until a math typesetting library (KaTeX/MathJax) is attached.
+ * until KaTeX is attached.
  * @param {string} latex
  * @param {{ display?: boolean, label?: string }} [options]
  * @returns {HTMLElement}
@@ -97,7 +97,7 @@ export function renderMathExpression(latex, options = {}) {
             latex,
             display: display ? "block" : "inline"
         },
-        text: display ? `$$${latex}$$` : `$${latex}$`
+        text: display ? `\\[${latex}\\]` : `\\(${latex}\\)`
     });
 
     if (!label) {
@@ -114,17 +114,30 @@ export function renderMathExpression(latex, options = {}) {
 }
 
 /**
- * Integration hook called after page rendering so an optional external math library
- * (e.g., KaTeX or MathJax, or a registered adapter) can typeset `.math-expression` nodes.
+ * Integration hook called after page rendering so KaTeX renders `.math-expression` nodes.
  * @param {HTMLElement} rootElement
  */
 export function typesetMath(rootElement) {
     if (!rootElement || typeof rootElement.querySelectorAll !== "function") return;
 
-    const nodes = rootElement.querySelectorAll(".math-expression");
+    const nodes = rootElement.querySelectorAll(".math-expression:not([data-katex-rendered])");
     if (customMathRenderer) {
         for (const node of nodes) {
-            customMathRenderer(node, node.dataset.latex || "", node.dataset.display === "block");
+            const latex = node.dataset.latex || "";
+            try {
+                customMathRenderer(node, latex, node.dataset.display === "block");
+                node.dataset.katexRendered = "true";
+                const errorNode = node.querySelector(".katex-error");
+                if (errorNode) {
+                    node.dataset.katexError = "true";
+                    node.setAttribute("title", `LaTeX tidak dapat dirender: ${latex}`);
+                }
+            } catch (error) {
+                node.dataset.katexError = "true";
+                node.setAttribute("title", `LaTeX tidak dapat dirender: ${latex}`);
+                if (!node.textContent?.trim()) node.textContent = latex;
+                console.warn("KaTeX gagal merender ekspresi:", latex, error);
+            }
         }
         return;
     }
@@ -134,16 +147,28 @@ export function typesetMath(rootElement) {
             const latex = node.dataset.latex || "";
             const displayMode = node.dataset.display === "block";
             try {
-                globalThis.katex.render(latex, node, { displayMode, throwOnError: false });
-            } catch {
-                // Keep original textContent fallback if rendering fails
+                globalThis.katex.render(latex, node, {
+                    displayMode,
+                    throwOnError: false,
+                    trust: false,
+                    strict: "warn",
+                    output: "htmlAndMathml",
+                    maxExpand: 1000,
+                    maxSize: 50
+                });
+                node.dataset.katexRendered = "true";
+                const errorNode = node.querySelector(".katex-error");
+                if (errorNode) {
+                    node.dataset.katexError = "true";
+                    node.setAttribute("title", `LaTeX tidak dapat dirender: ${latex}`);
+                }
+            } catch (error) {
+                node.dataset.katexError = "true";
+                node.setAttribute("title", `LaTeX tidak dapat dirender: ${latex}`);
+                if (!node.textContent?.trim()) node.textContent = latex;
+                console.warn("KaTeX gagal merender ekspresi:", latex, error);
             }
         }
-        return;
-    }
-
-    if (typeof globalThis.MathJax?.typesetPromise === "function") {
-        globalThis.MathJax.typesetPromise([rootElement]).catch(() => {});
     }
 }
 
