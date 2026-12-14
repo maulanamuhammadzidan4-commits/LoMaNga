@@ -509,3 +509,50 @@
     flex-wrap: wrap;
     gap: 8px;
 }
+
+.formula-power {
+    display: inline-flex;
+    align-items: flex-start;
+}
+
+.formula-power-base {
+    display: inline-flex;
+    align-items: center;
+}
+
+.formula-power-exponent {
+    min-width: 1.2em;
+    margin-left: 2px;
+    color: var(--color-primary-soft);
+    font-size: 0.72em;
+    line-height: 1;
+}
+
+.formula-subscript {
+    display: inline-flex;
+    align-items: flex-end;
+}
+
+.formula-subscript-index {
+    color: var(--color-primary-soft);
+    font-size: 0.72em;
+}
+
+.bound-variable-value {
+    min-width: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 2px;
+    padding: 3px 6px;
+    border: 1px solid rgba(57, 255, 20, 0.12);
+    border-radius: 6px;
+    color: var(--color-primary-soft);
+    background: rgba(57, 255, 20, 0.045);
+    font-weight: 800;
+}
+
+.formula-derived-value {
+    color: var(--color-primary);
+    font-weight: 900;
+}

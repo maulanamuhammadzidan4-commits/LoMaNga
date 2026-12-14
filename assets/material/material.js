@@ -2369,6 +2369,18 @@ export const formulas = {
         title: "Menentukan Modal Akhir (Periode Bilangan Bulat)",
         description: "Menghitung modal akhir M_n jika modal awal M dibungakan dengan suku bunga majemuk i per periode selama n periode bilangan bulat.",
         latex: "M_n = M(1 + i)^n",
+        visual: [
+            { type: "variable", key: "M_n", derived: true },
+            { type: "text", latex: "=" },
+            { type: "variable", key: "M" },
+            { type: "power",
+                base: [{ type: "group", open: "(", close: ")", children: [
+                    { type: "text", latex: "1+" },
+                    { type: "variable", key: "i" }
+                ]}],
+                exponent: [{ type: "variable", key: "n" }]
+            }
+        ],
         category: "financial",
         output: {
             symbol: "M_n",
@@ -2431,6 +2443,24 @@ export const formulas = {
         title: "Menentukan Modal Akhir (Periode Pembungaan Pecahan)",
         description: "Menghitung modal akhir M_n untuk jangka waktu yang terdiri dari n periode bulat dan sisa pecahan periode sebesar p (0 < p < 1).",
         latex: "M_n = M(1 + i)^n (1 + p \\cdot i)",
+        visual: [
+            { type: "variable", key: "M_n", derived: true },
+            { type: "text", latex: "=" },
+            { type: "variable", key: "M" },
+            { type: "power",
+                base: [{ type: "group", open: "(", close: ")", children: [
+                    { type: "text", latex: "1+" },
+                    { type: "variable", key: "i" }
+                ]}],
+                exponent: [{ type: "variable", key: "n" }]
+            },
+            { type: "group", open: "(", close: ")", children: [
+                { type: "text", latex: "1+" },
+                { type: "variable", key: "p" },
+                { type: "text", latex: "\\cdot" },
+                { type: "variable", key: "i" }
+            ]}
+        ],
         category: "financial",
         output: {
             symbol: "M_n",
@@ -2502,6 +2532,13 @@ export const formulas = {
         title: "Menentukan Besar Bunga yang Diperoleh",
         description: "Menghitung besar bunga total sebagai selisih antara modal akhir (M_n) dan modal awal (M).",
         latex: "\\text{Bunga} = M_n - M",
+        visual: [
+            { type: "text", latex: "\\text{Bunga}" },
+            { type: "text", latex: "=" },
+            { type: "variable", key: "M_n" },
+            { type: "text", latex: "-" },
+            { type: "variable", key: "M" }
+        ],
         category: "financial",
         output: {
             symbol: "\\text{Bunga}",
@@ -2749,6 +2786,35 @@ export const formulas = {
         title: "Menghitung Nilai Anuitas (A)",
         description: "Menentukan besar pembayaran anuitas berkala yang sama besarnya untuk pinjaman M dengan suku bunga i selama n periode.",
         latex: "A = \\frac{M \\cdot i \\cdot (1 + i)^n}{(1 + i)^n - 1}",
+        visual: [
+            { type: "variable", key: "A", derived: true },
+            { type: "text", latex: "=" },
+            { type: "fraction",
+                numerator: [
+                    { type: "variable", key: "M" },
+                    { type: "text", latex: "\\cdot" },
+                    { type: "variable", key: "i" },
+                    { type: "text", latex: "\\cdot" },
+                    { type: "power",
+                        base: [{ type: "group", open: "(", close: ")", children: [
+                            { type: "text", latex: "1+" },
+                            { type: "variable", key: "i" }
+                        ]}],
+                        exponent: [{ type: "variable", key: "n" }]
+                    }
+                ],
+                denominator: [
+                    { type: "power",
+                        base: [{ type: "group", open: "(", close: ")", children: [
+                            { type: "text", latex: "1+" },
+                            { type: "variable", key: "i" }
+                        ]}],
+                        exponent: [{ type: "variable", key: "n" }]
+                    },
+                    { type: "text", latex: "-1" }
+                ]
+            }
+        ],
         category: "annuity",
         output: {
             symbol: "A",

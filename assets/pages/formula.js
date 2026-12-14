@@ -514,60 +514,104 @@ function createInlineSlot(adapter) {
  */
 function renderInlineFormulaLayout(formula, fieldAdapters) {
     const adapterMap = new Map(fieldAdapters.map((item) => [item.key, item.adapter]));
+    const variableMap = new Map((formula.variables || []).map((variable) => [variable.key, variable]));
+    const renderedInputKeys = new Set();
+    const bindings = new Map();
+    const derivedBindings = new Map();
+    const context = { bindings, derivedBindings };
     const board = createElement("div", { className: "inline-formula-board" });
 
-    if (formula.id === "compound-interest-integer") {
-        board.append(
-            renderMathExpression("M_n =", { display: false }),
-            createInlineSlot(adapterMap.get("M")),
-            renderMathExpression("(1+", { display: false }),
-            createInlineSlot(adapterMap.get("i")),
-            renderMathExpression(")^", { display: false }),
-            createInlineSlot(adapterMap.get("n"))
-        );
-    } else if (formula.id === "compound-interest-fractional") {
-        board.append(
-            renderMathExpression("M_n =", { display: false }),
-            createInlineSlot(adapterMap.get("M")),
-            renderMathExpression("(1+", { display: false }),
-            createInlineSlot(adapterMap.get("i")),
-            renderMathExpression(")^", { display: false }),
-            createInlineSlot(adapterMap.get("n")),
-            renderMathExpression("(1+", { display: false }),
-            createInlineSlot(adapterMap.get("p")),
-            renderMathExpression("\\cdot i)", { display: false })
-        );
-    } else if (formula.id === "compound-interest-total-interest") {
-        board.append(
-            renderMathExpression("\\text{Bunga} =", { display: false }),
-            createInlineSlot(adapterMap.get("M_n")),
-            renderMathExpression("-", { display: false }),
-            createInlineSlot(adapterMap.get("M"))
-        );
-    } else if (formula.id === "annuity-value") {
-        const fraction = createElement("div", {
-            className: "inline-fraction",
-            children: [
-                createElement("div", {
-                    className: "inline-fraction-numerator",
-                    children: [
-                        createInlineSlot(adapterMap.get("M")),
-                        renderMathExpression("\\cdot", { display: false }),
-                        createInlineSlot(adapterMap.get("i")),
-                        renderMathExpression("\\cdot(1+", { display: false }),
-                        renderMathExpression("i)^", { display: false }),
-                        createInlineSlot(adapterMap.get("n"))
-                    ]
-                }),
-                createElement("div", {
-                    className: "inline-fraction-denominator",
-                    children: [
-                        renderMathExpression("(1+i)^n-1", { display: false })
-                    ]
-                })
-            ]
-        });
-        board.append(renderMathExpression("A =", { display: false }), fraction);
+    function formatVariableValue(variable, adapter) {
+        if (!adapter) return variable?.symbol || "";
+        const raw = adapter.getValue();
+        if (raw === null || raw === undefined || String(raw).trim() === "") return variable?.symbol || "";
+        return variable?.unit ? `${raw}${variable.unit}` : String(raw);
+    }
+
+    function appendNodes(container, nodes) {
+        if (!Array.isArray(nodes)) return;
+        for (const node of nodes) {
+            if (!node || typeof node !== "object") continue;
+            switch (node.type) {
+                case "text":
+                case "operator":
+                    container.appendChild(renderMathExpression(node.latex || node.value || "", { display: false }));
+                    break;
+                case "variable": {
+                    const variable = variableMap.get(node.key);
+                    if (!variable) break;
+                    if (variable.derived) {
+                        const derived = createElement("span", {
+                            className: "formula-derived-value",
+                            text: variable.symbol || node.key
+                        });
+                        const list = derivedBindings.get(node.key) || [];
+                        list.push(derived);
+                        derivedBindings.set(node.key, list);
+                        container.appendChild(derived);
+                    } else {
+                        const adapter = adapterMap.get(node.key);
+                        if (adapter && !renderedInputKeys.has(node.key)) {
+                            renderedInputKeys.add(node.key);
+                            container.appendChild(createInlineSlot(adapter));
+                        } else if (adapter) {
+                            const repeated = createElement("span", {
+                                className: "bound-variable-value",
+                                text: formatVariableValue(variable, adapter)
+                            });
+                            const list = bindings.get(node.key) || [];
+                            list.push(repeated);
+                            bindings.set(node.key, list);
+                            container.appendChild(repeated);
+                        }
+                    }
+                    break;
+                }
+                case "fraction": {
+                    const fraction = createElement("div", { className: "inline-fraction" });
+                    const numerator = createElement("div", { className: "inline-fraction-numerator" });
+                    const denominator = createElement("div", { className: "inline-fraction-denominator" });
+                    appendNodes(numerator, node.numerator);
+                    appendNodes(denominator, node.denominator);
+                    fraction.append(numerator, denominator);
+                    container.appendChild(fraction);
+                    break;
+                }
+                case "power": {
+                    const power = createElement("span", { className: "formula-power" });
+                    const base = createElement("span", { className: "formula-power-base" });
+                    const exponent = createElement("sup", { className: "formula-power-exponent" });
+                    appendNodes(base, node.base);
+                    appendNodes(exponent, node.exponent);
+                    power.append(base, exponent);
+                    container.appendChild(power);
+                    break;
+                }
+                case "subscript": {
+                    const subscript = createElement("span", { className: "formula-subscript" });
+                    const base = createElement("span", { className: "formula-subscript-base" });
+                    const index = createElement("sub", { className: "formula-subscript-index" });
+                    appendNodes(base, node.base);
+                    appendNodes(index, node.index);
+                    subscript.append(base, index);
+                    container.appendChild(subscript);
+                    break;
+                }
+                case "group": {
+                    container.appendChild(renderMathExpression(node.open || "(", { display: false }));
+                    appendNodes(container, node.children);
+                    container.appendChild(renderMathExpression(node.close || ")", { display: false }));
+                    break;
+                }
+                case "sequence":
+                    appendNodes(container, node.children);
+                    break;
+            }
+        }
+    }
+
+    if (Array.isArray(formula.visual) && formula.visual.length > 0) {
+        appendNodes(board, formula.visual);
     } else {
         board.append(renderMathExpression(formula.latex, { display: true }));
         const slotRow = createElement("div", { className: "inline-variable-row" });
@@ -577,7 +621,32 @@ function renderInlineFormulaLayout(formula, fieldAdapters) {
         board.appendChild(slotRow);
     }
 
-    return board;
+    function updateBindings() {
+        for (const [key, nodes] of bindings) {
+            const variable = variableMap.get(key);
+            const adapter = adapterMap.get(key);
+            for (const node of nodes) {
+                node.textContent = formatVariableValue(variable, adapter);
+            }
+        }
+    }
+
+    function updateDerivedValues(resultData) {
+        for (const [key, nodes] of derivedBindings) {
+            const variable = variableMap.get(key);
+            let value = resultData?.[key];
+            if (value === undefined && resultData?.value !== undefined && derivedBindings.size === 1) {
+                value = resultData.value;
+            }
+            if (value === undefined && resultData?.matrix !== undefined && derivedBindings.size === 1) {
+                value = resultData.matrix;
+            }
+            const text = value === undefined ? (variable?.symbol || key) : formatDisplayValue(value);
+            for (const node of nodes) node.textContent = text;
+        }
+    }
+
+    return { board, updateBindings, updateDerivedValues };
 }
 
 /**
@@ -676,27 +745,46 @@ export function renderFormulaPage(container, route) {
         for (const item of allAdapters) {
             values[item.key] = item.adapter.getValue();
         }
+        inlineLayout.updateBindings();
+        const hasIncompleteInput = allAdapters.some((item) =>
+            item.adapter.input &&
+            ["", "-", ".", "-.", "+", "+"].includes(String(item.adapter.input.value).trim())
+        );
+        if (hasIncompleteInput) {
+            clearElement(outputContainer);
+            return;
+        }
         const response = executeFormula(selectedFormula.id, values);
         for (const item of inlineItems) item.adapter.setError("");
         if (!response.ok && response.error?.field) {
             const invalidItem = inlineItems.find((item) => item.key === response.error.field);
             if (invalidItem) invalidItem.adapter.setError(response.error.message);
         }
+        if (response.ok) inlineLayout.updateDerivedValues(response.result);
         renderCalculationOutput(outputContainer, selectedFormula, response);
     }
 
+    const inlineLayout = renderInlineFormulaLayout(selectedFormula, inlineItems);
+    let calculationTimer = null;
+    inlineLayout.updateBindings();
     for (const item of inlineItems) {
-        item.adapter.input.addEventListener("input", collectAndCalculate);
-        item.adapter.input.addEventListener("change", collectAndCalculate);
+        item.adapter.input.addEventListener("input", () => {
+            inlineLayout.updateBindings();
+            if (calculationTimer) globalThis.clearTimeout(calculationTimer);
+            calculationTimer = globalThis.setTimeout(collectAndCalculate, 180);
+        });
+        item.adapter.input.addEventListener("change", () => {
+            if (calculationTimer) globalThis.clearTimeout(calculationTimer);
+            collectAndCalculate();
+        });
     }
 
-    const inlineLayout = renderInlineFormulaLayout(selectedFormula, inlineItems);
     const form = createElement("form", {
         attrs: { novalidate: true },
         children: [
             createElement("div", {
                 className: "formula-equation-editor",
-                children: [inlineLayout]
+                children: [inlineLayout.board]
             }),
             ...fallbackAdapters.map((item) => item.adapter.element),
             createElement("p", {
