@@ -1,0 +1,289 @@
+.home-hero {
+    min-height: 390px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    margin-bottom: 26px;
+    padding: clamp(28px, 7vw, 64px);
+    border: 1px solid var(--color-border);
+    overflow: hidden;
+    background:
+        linear-gradient(90deg, rgba(5, 14, 8, 0.94) 0%, rgba(5, 14, 8, 0.74) 58%, rgba(5, 14, 8, 0.24) 100%),
+        url("../images/bg.png") 72% center / cover no-repeat;
+    box-shadow: var(--shadow-panel);
+}
+
+.home-hero::after {
+    content: "";
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    right: 6%;
+    bottom: -145px;
+    border: 1px solid var(--color-border-hover);
+    border-radius: 50%;
+    box-shadow: 0 0 50px rgba(57, 255, 20, 0.09);
+}
+
+.home-hero > * {
+    position: relative;
+    z-index: 1;
+}
+
+.home-hero .eyebrow {
+    margin-bottom: 10px;
+    color: var(--color-primary);
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.16em;
+}
+
+.home-hero h2 {
+    max-width: 760px;
+}
+
+.home-hero > p:not(.eyebrow) {
+    max-width: 720px;
+    margin-top: 16px;
+    color: var(--color-text-secondary);
+    font-size: 1.05rem;
+}
+
+.home-hero ul {
+    max-width: 860px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 24px;
+    padding: 0;
+    list-style: none;
+}
+
+.home-hero li {
+    padding: 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: rgba(11, 29, 17, 0.76);
+    font-size: 0.86rem;
+}
+
+.home-hero h3 {
+    margin-top: 26px;
+}
+
+.chapter-overview {
+    padding: 22px;
+}
+
+.chapter-overview > h3 {
+    margin-top: 0;
+}
+
+.chapter-overview {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+}
+
+.chapter-overview > h3 {
+    grid-column: 1 / -1;
+}
+
+.chapter-card {
+    min-height: 210px;
+    padding: 18px;
+    transition: 160ms ease;
+}
+
+.chapter-card:hover {
+    border-color: var(--color-border-hover);
+    transform: translateY(-2px);
+}
+
+.chapter-card h4 {
+    margin-top: 0;
+}
+
+.chapter-card p {
+    margin: 8px 0;
+}
+
+#app-main:has(> nav[aria-label="Pilih Bab Materi"]) {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 18px;
+}
+
+#app-main > nav[aria-label="Pilih Bab Materi"] {
+    align-self: start;
+    position: sticky;
+    top: 92px;
+    padding: 16px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-panel);
+}
+
+#app-main > nav[aria-label="Pilih Bab Materi"] h2 {
+    font-size: 1.15rem;
+    margin-bottom: 10px;
+}
+
+#app-main > nav[aria-label="Pilih Bab Materi"] ul,
+#app-main > nav[aria-label="Daftar Subbab"] ul,
+#app-main > nav[aria-label="Daftar Subbab"] ol,
+[aria-label="Filter Ringkasan Bab"] ul,
+.formula-catalog ul {
+    padding: 0;
+    list-style: none;
+}
+
+#app-main > nav[aria-label="Pilih Bab Materi"] a,
+#app-main > nav[aria-label="Daftar Subbab"] a,
+[aria-label="Filter Ringkasan Bab"] a,
+.formula-catalog a {
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    margin: 4px 0;
+    padding: 7px 10px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    text-decoration: none;
+}
+
+#app-main > nav[aria-label="Pilih Bab Materi"] a[aria-current],
+#app-main > nav[aria-label="Daftar Subbab"] a[aria-current],
+[aria-label="Filter Ringkasan Bab"] a[aria-current],
+.formula-catalog a[aria-current="true"] {
+    color: var(--color-primary);
+    border-color: var(--color-border-hover);
+    background: rgba(57, 255, 20, 0.07);
+    box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+#app-main > section:has(> nav[aria-label="Daftar Subbab"]) {
+    min-width: 0;
+    padding: clamp(18px, 3vw, 32px);
+}
+
+#app-main > nav[aria-label="Daftar Subbab"] {
+    margin: 18px 0;
+}
+
+.material-subchapter {
+    margin: 18px 0;
+    padding: clamp(18px, 3vw, 28px);
+}
+
+.material-subchapter h3 {
+    margin-top: 0;
+}
+
+.material-section {
+    margin: 20px 0;
+    padding: 18px;
+    border: 1px solid var(--color-border);
+    background: rgba(7, 16, 11, 0.42);
+}
+
+[aria-label="Filter Ringkasan Bab"] {
+    margin: 16px 0 24px;
+}
+
+[aria-label="Filter Ringkasan Bab"] ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+[aria-label="Filter Ringkasan Bab"] a {
+    display: inline-flex;
+}
+
+#app-main > section:not(.home-hero):not(.chapter-overview):not(.formula-workspace) {
+    margin: 18px 0;
+    padding: clamp(18px, 3vw, 30px);
+}
+
+.formula-workspace {
+    padding: clamp(18px, 3vw, 30px);
+}
+
+.formula-workspace form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 18px;
+    margin: 16px 0;
+    padding: 18px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: rgba(5, 14, 8, 0.42);
+}
+
+.formula-workspace form > p,
+.formula-workspace form > fieldset {
+    grid-column: 1 / -1;
+}
+
+.formula-workspace form p:has(button) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.formula-workspace fieldset table {
+    max-width: 520px;
+}
+
+.formula-workspace fieldset td,
+.formula-workspace fieldset th {
+    padding: 5px;
+}
+
+.formula-workspace fieldset input {
+    width: 72px;
+    min-width: 72px;
+}
+
+#formula-output {
+    min-height: 0;
+}
+
+#formula-output > section {
+    margin-top: 18px;
+    padding: 18px;
+    border: 1px solid var(--color-border);
+    background: rgba(5, 14, 8, 0.5);
+}
+
+#formula-output dl {
+    display: grid;
+    grid-template-columns: minmax(150px, 0.32fr) 1fr;
+}
+
+#formula-output dt,
+#formula-output dd {
+    padding: 12px;
+    border-bottom: 1px solid var(--color-border);
+}
+
+#formula-output dd {
+    margin: 0;
+}
+
+#formula-output [role="alert"] {
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid rgba(255, 107, 107, 0.48);
+    border-radius: var(--radius-md);
+    background: rgba(255, 107, 107, 0.07);
+}
+
+.formula-catalog {
+    margin-top: 20px;
+    padding: 18px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+}

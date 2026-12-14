@@ -20,7 +20,9 @@ export function renderHomePage(container) {
     );
 
     const introSection = createElement("section", {
+        className: "home-hero",
         children: [
+            createElement("p", { className: "eyebrow", text: "MATEMATIKA DIGITAL KELAS XI" }),
             createElement("h2", { text: "Selamat Datang di LoMaNga" }),
             createElement("p", {
                 text: "LoMaNga (Logika Matematika, Matriks, dan Bunga) adalah media pembelajaran Matematika Kelas XI yang menyajikan materi terstruktur, eksplorasi rumus interaktif beserta langkah perhitungan, dan ringkasan belajar."
@@ -56,6 +58,7 @@ export function renderHomePage(container) {
         const formulaCount = formulaCountByChapter.get(chapter.id) || 0;
 
         return createElement("article", {
+            className: "chapter-card",
             children: [
                 createElement("h4", { text: `Bab ${chapter.chapterNumber}: ${chapter.title}` }),
                 createElement("p", { text: chapter.description || chapter.definition }),
@@ -80,6 +83,7 @@ export function renderHomePage(container) {
     });
 
     const overviewSection = createElement("section", {
+        className: "chapter-overview",
         children: [
             createElement("h3", { text: "Daftar Bab Matematika Kelas XI" }),
             ...chapterArticles

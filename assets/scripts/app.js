@@ -58,6 +58,7 @@ export function initApp({ doc = document, win = window } = {}) {
     }
 
     function renderRoute(route) {
+        doc.body.dataset.page = route.page;
         renderNavigation(navContainer, route);
         clearElement(mainContainer);
 

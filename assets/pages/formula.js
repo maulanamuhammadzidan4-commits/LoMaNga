@@ -480,6 +480,7 @@ export function renderFormulaPage(container, route) {
     }
 
     const catalogNav = createElement("nav", {
+        className: "formula-catalog",
         attrs: { "aria-label": "Daftar Rumus" },
         children: catalogChildren
     });
@@ -570,6 +571,7 @@ export function renderFormulaPage(container, route) {
     });
 
     const workspace = createElement("section", {
+        className: "formula-workspace",
         children: [
             createElement("h3", { text: selectedFormula.title }),
             createElement("p", { text: `Topik: ${selectedFormula.topic}` }),
